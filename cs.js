@@ -53,7 +53,20 @@ var loaded=Date.now(),touched=false;
 window.CS.send=function(fields,subject){
   var f=$('form[data-a]');var a=f?addr(f):atob('aW5mbw==')+String.fromCharCode(64)+atob('ZXlldG9hZC5jb20=');
   var body=Object.assign({_subject:subject||'Website lead',_template:'table',_captcha:'false',page:location.pathname,site:location.hostname},fields);
-  return fetch('https://clients.eyetoad.com/lead/send.php',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){return j&&(j.success===true||j.success==='true')?'ok':'unconfirmed'}).catch(function(){return 'fail'});
+  return fetch('https://clients.eyetoad.com/lead/send.php',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){
+    if(j&&(j.success===false||j.success==='false'||j.ok===false))return 'fail';
+    if(!(j&&(j.success===true||j.success==='true'||j.ok===true)))return 'unconfirmed';
+    try{window.gtag('event','generate_lead',{form_id:body._subject.slice(0,90)})}catch(e){}
+    return 'ok';
+  }).catch(function(){return 'fail'});
+};
+/* put tool results into the page's own form; nothing is sent until the visitor submits */
+window.CS.toForm=function(text,interest){
+  var f=$('#start form[data-a]');if(!f)return;var ta=$('textarea[name=message]',f),sel=$('select[name=interest]',f);
+  if(ta)ta.value=text.slice(0,2900);
+  if(sel&&interest)$$('option',sel).forEach(function(o){if(o.textContent===interest)sel.value=o.value});
+  $('#start').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  setTimeout(function(){var n=$('input[name=name]',f);if(n)n.focus({preventScroll:true})},700);
 };
 $$('form[data-a]').forEach(function(f){
   f.addEventListener('submit',function(e){
@@ -62,7 +75,9 @@ $$('form[data-a]').forEach(function(f){
     if(!touched||Date.now()-loaded<3500){msg.className='fmsg err';msg.textContent='One sec, please try again.';return}
     var data={},bad=false;$$('input,select,textarea',f).forEach(function(i){if(!i.name||i.name==='_honey')return;var v=(i.value||'').trim();if(v.length>(i.name==='message'?3000:200))bad=true;data[i.name]=v});
     if(bad){msg.className='fmsg err';msg.textContent='That looks a little long. Mind trimming it?';return}
-    if(!data.name||!(data.phone||data.email)){msg.className='fmsg err';msg.textContent='Please add your name and a phone or email.';return}
+    if(!data.name||!(data.phone||data.email)){msg.className='fmsg err';msg.textContent='Please add your name and a phone or email.';var need=f.querySelector(data.name?'[name=phone]':'[name=name]');if(need)need.focus();return}
+    if(!data.phone&&!/^\S+@\S+\.\S+$/.test(data.email)){msg.className='fmsg err';msg.textContent='That email looks incomplete. Please check it, or add a phone number.';$('[name=email]',f).focus();return}
+    if(!data.email&&data.phone.replace(/\D/g,'').length<7){msg.className='fmsg err';msg.textContent='That phone number looks short. Please check it, or add an email.';$('[name=phone]',f).focus();return}
     var btn=$('button[type=submit]',f);btn.disabled=true;msg.className='fmsg';msg.textContent='Sending...';
     window.CS.send(data,(f.getAttribute('data-subject')||'Colorado Springs website lead')+' - '+d.title).then(function(r){
       btn.disabled=false;

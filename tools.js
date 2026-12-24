@@ -39,17 +39,25 @@ if(cc){
     var r=$('#cout',cc),path={diy:'DIY drag-and-drop builder',std:'Standard WordPress or Shopify build',custom:'Custom-coded site',dom:'Market-domination build (automation, sales-trained bot, tools)'}[t];
     var y1=t==='diy'?'Around '+money(lo)+' to '+money(hi)+' a year':money(lo)+' to '+money(hi)+' upfront';
     r.innerHTML='<span class="src">'+path+' &middot; typical market range</span><div class="big">'+y1+'</div>'+
-      (t==='diy'?'<p>You build it yourself. Our DIY builder at buyweburl.com starts at $5.99/mo.</p>':'<p><b>Or skip the big check:</b> custom-coded sites start at <b>$99/mo</b> on our subscribe-to-own program, with a buyout option in years two through four. Bigger builds run a higher monthly, quoted after a short call.</p>')+
-      '<p class="note">Ranges are a planning estimate built from published local pricing (standard small-business sites commonly run $3,500 to $8,500 in Colorado Springs) plus typical add-on costs. They are not a quote.</p>';
-    var bars=$('#cbars',cc),mx=hi*1.05,rows=[['Low end',lo,'#FFC53D'],['High end',hi,'#C8452C'],['Subscribe-to-own, first year',t==='diy'?0:1188,'#1F8A5B']];
+      (t==='diy'?'<p>You build it yourself. Our DIY builder at buyweburl.com starts at $5.99/mo. Page count and features do not change this range; higher plans do.</p>':'<p><b>Or skip the big check:</b> custom-coded sites start at <b>$99/mo</b> on our subscribe-to-own program, with a buyout option in years two through four. At that starting price you would pay '+money(99*24)+' over 24 months or '+money(99*48)+' over 48, before any buyout. Bigger builds run a higher monthly, quoted after a short call.</p>')+
+      '<p class="note">Ranges are a planning estimate built from published local pricing (standard small-business sites commonly run $3,500 to $8,500 in Colorado Springs) plus our own planning allowances for pages, writing and features. They are not a quote.</p>';
+    cc.setAttribute('data-text','Website cost estimate\nPath: '+path+'\n'+(t==='diy'?'':'Pages: '+p+'\nContent: '+(content==='we'?'please write it':'I will provide it')+'\nFeatures: '+(feats.map(function(f){return {shop:'online store',book:'online booking',bot:'chatbot',tools:'custom tools',ml:'multiple languages',blog:'blog'}[f]}).join(', ')||'none')+'\n')+'Estimate: '+y1);
+    var bars=$('#cbars',cc),mx=hi*1.05,rows=[['Low end',lo,'#FFC53D'],['High end',hi,'#C8452C'],['Subscribe-to-own at the $99/mo starting price, first 12 months',t==='diy'?0:1188,'#1F8A5B']];
     bars.innerHTML=rows.map(function(rw){return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700"><span>'+rw[0]+'</span><span>'+(rw[1]?money(rw[1]):'n/a')+'</span></div><div style="height:14px;background:#f3ebe2;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+Math.max(1,rw[1]/mx*100)+'%;background:'+rw[2]+';border-radius:8px;transition:width .6s"></div></div></div>'}).join('');}
   $$('input,select',cc).forEach(function(i){i.addEventListener('input',ccalc);i.addEventListener('change',ccalc)});ccalc();
+  var cs=$('#csend',cc);if(cs)cs.addEventListener('click',function(){var t=$('input[name=ctype]:checked',cc).value;window.CS.toForm(cc.getAttribute('data-text')||'',{diy:'DIY builder help',std:'WordPress or Shopify build',custom:'New custom-coded website',dom:'New custom-coded website'}[t])});
 }
 
 /* ---------- PSI helper ---------- */
 function normUrl(u){u=(u||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{var x=new URL(u);if(!/\./.test(x.hostname))return '';return x.href}catch(e){return ''}}
 function psi(url,cats){var q='https://www.googleapis.com/pagespeedonline/v5/runPagespeed?strategy=mobile&url='+encodeURIComponent(url)+cats.map(function(c){return '&category='+c}).join('');
-  return fetch(q).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()})}
+  var c=window.AbortController?new AbortController():null,tm=c?setTimeout(function(){c.abort()},75000):0;
+  function end(){clearTimeout(tm)}
+  return fetch(q,c?{signal:c.signal}:{}).then(function(r){if(!r.ok){var e=new Error('http '+r.status);e.code=r.status;throw e}return r.json()})
+    .then(function(j){end();var l=j&&j.lighthouseResult;if(!l||l.runtimeError&&l.runtimeError.code&&l.runtimeError.code!=='NO_ERROR'||!l.categories){var e=new Error('no result');e.code=400;throw e}return j},function(e){end();throw e})}
+/* why a Google test did not come back, in plain words, with a way to run it anyway */
+function psiFail(url,err){var code=err&&err.code,why=code===429||code===403?"Google's free testing line has hit its limit for now.":code===400||code===500?'Google could not load that page. Check the spelling, and that the site is public and not blocking automated tests.':err&&err.name==='AbortError'?'The test took longer than 75 seconds, so we stopped waiting.':"We could not reach Google's testing service from your browser.";
+  return '<b>'+why+'</b> You can run the same test on Google\'s own page: <a href="https://pagespeed.web.dev/analysis?form_factor=mobile&amp;url='+encodeURIComponent(url)+'" rel="noopener" target="_blank">open PageSpeed Insights for this address</a>.'}
 function gauge(el,score){var pct=Math.max(0,Math.min(100,score)),col=pct>=90?'#1F8A5B':pct>=50?'#FF8A3D':'#C8452C',len=283;
   el.innerHTML='<svg viewBox="0 0 120 120" width="150" height="150" role="img" aria-label="Score '+pct+'"><circle cx="60" cy="60" r="45" fill="none" stroke="#f1e8de" stroke-width="12"/><circle cx="60" cy="60" r="45" fill="none" stroke="'+col+'" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+len+'" stroke-dashoffset="'+len+'" transform="rotate(-90 60 60)" style="transition:stroke-dashoffset 1.4s ease-out"/><text x="60" y="68" text-anchor="middle" font-family="Unbounded,system-ui,sans-serif" font-weight="800" font-size="30" fill="'+col+'">'+pct+'</text></svg>';
   var c=el.querySelectorAll('circle')[1];requestAnimationFrame(function(){requestAnimationFrame(function(){c.style.strokeDashoffset=len*(1-pct/100)})});}
@@ -58,8 +66,8 @@ function gauge(el,score){var pct=Math.max(0,Math.min(100,score)),col=pct>=90?'#1
 var st=$('#speedtest');
 if(st){
   var form=$('form',st),res=$('#sres',st);
-  form.addEventListener('submit',function(e){e.preventDefault();var url=normUrl($('#surl',st).value);if(!url){res.innerHTML='<p class="fmsg err">Enter a full web address, like yourbusiness.com</p>';return}
-    res.innerHTML='<div class="out"><p><b>Running Google\'s mobile test on '+esc(url)+'...</b> This takes 15 to 40 seconds because it really loads your page on a simulated phone.</p><div class="sbar" style="height:10px;background:#f3ebe2;border-radius:6px;overflow:hidden"><div style="height:100%;width:8%;background:linear-gradient(90deg,#2E8BFF,#7B5CFF);animation:sload 30s linear forwards"></div></div></div><style>@keyframes sload{to{width:92%}}</style>';
+  form.addEventListener('submit',function(e){e.preventDefault();var btn=$('button[type=submit]',form)||{};if(btn.disabled)return;var url=normUrl($('#surl',st).value);if(!url){res.innerHTML='<p class="fmsg err">Enter a full web address, like yourbusiness.com</p>';return}
+    btn.disabled=true;res.innerHTML='<div class="out"><p><b>Running Google\'s mobile test on '+esc(url)+'...</b> This takes 15 to 40 seconds because it really loads your page on a simulated phone.</p><div class="sbar" style="height:10px;background:#f3ebe2;border-radius:6px;overflow:hidden"><div style="height:100%;width:8%;background:linear-gradient(90deg,#2E8BFF,#7B5CFF);animation:sload 30s linear forwards"></div></div></div><style>@keyframes sload{to{width:92%}}</style>';
     psi(url,['performance']).then(function(j){
       var lr=j.lighthouseResult,a=lr.audits,sc=Math.round((lr.categories.performance.score||0)*100);
       function m(k){return a[k]?a[k].displayValue||'':'n/a'}
@@ -71,7 +79,7 @@ if(st){
       var field='';if(j.loadingExperience&&j.loadingExperience.overall_category){field='<p class="note">Real-visitor data from Chrome users rates this page: <b>'+esc(j.loadingExperience.overall_category.toLowerCase())+'</b>.</p>'}
       res.innerHTML='<div class="out"><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="gauge"></div><div><span class="src">Google Lighthouse mobile performance</span><div class="big">'+sc+' / 100</div><p class="note">First paint '+m('first-contentful-paint')+' &middot; Largest paint '+m('largest-contentful-paint')+' &middot; Blocking '+m('total-blocking-time')+' &middot; Shift '+m('cumulative-layout-shift')+' &middot; Speed index '+m('speed-index')+'</p></div></div><ul>'+plain.map(function(p){return '<li>'+p+'</li>'}).join('')+'</ul>'+field+'</div>';
       gauge($('.gauge',res),sc);
-    }).catch(function(){res.innerHTML='<div class="out"><p><b>Google\'s free testing line is busy right now.</b> Give it a minute and try again, or run the same test directly at <a href="https://pagespeed.web.dev/" rel="noopener" target="_blank">pagespeed.web.dev</a>. Some sites also block automated tests.</p></div>'});
+    }).catch(function(err){res.innerHTML='<div class="out"><p>'+psiFail(url,err)+'</p><p class="note">Nothing is wrong with your site because of this message. Try again in a few minutes if you would rather see the plain-English version here.</p></div>'}).then(function(){btn.disabled=false});
   });
 }
 
@@ -79,17 +87,19 @@ if(st){
 var gr=$('#grader');
 if(gr){
   var gform=$('form',gr),gres=$('#gres',gr);
-  gform.addEventListener('submit',function(e){e.preventDefault();var url=normUrl($('#gurl',gr).value);
+  gform.addEventListener('submit',function(e){e.preventDefault();var gbtn=$('button[type=submit]',gform)||{};if(gbtn.disabled)return;var url=normUrl($('#gurl',gr).value);
     var qs=$$('.gq',gr),yes=qs.filter(function(q){return q.checked}).length,qScore=Math.round(yes/qs.length*100),missing=qs.filter(function(q){return !q.checked}).map(function(q){return q.getAttribute('data-fix')});
-    function finish(ps){var cats=ps?[ps.performance,ps.accessibility,ps['best-practices'],ps.seo]:null,tech=cats?Math.round(cats.reduce(function(a,b){return a+b},0)/4):null,total=tech===null?qScore:Math.round(tech*.6+qScore*.4);
+    function finish(ps,why){gbtn.disabled=false;var cats=ps?[ps.performance,ps.accessibility,ps['best-practices'],ps.seo]:null,tech=cats?Math.round(cats.reduce(function(a,b){return a+b},0)/4):null,total=tech===null?qScore:Math.round(tech*.6+qScore*.4);
       var L=total>=90?'A':total>=80?'B':total>=70?'C':total>=60?'D':'F',col={A:'#1F8A5B',B:'#2E8BFF',C:'#FF8A3D',D:'#C8452C',F:'#a8331f'}[L];
-      var h='<div class="out"><div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap"><div class="grade" style="width:120px;height:120px;border-radius:24px;display:grid;place-items:center;background:'+col+';color:#fff;font:800 64px Unbounded,system-ui,sans-serif;transform:rotateY(90deg);transition:transform .7s cubic-bezier(.3,1.5,.5,1)">'+L+'</div><div><span class="src">Overall score</span><div class="big">'+total+' / 100</div><p class="note">'+(tech===null?'Based on your business checklist only (Google\'s test was unavailable).':'60% Google Lighthouse (mobile) + 40% your business checklist.')+'</p></div></div>';
+      var h='<div class="out"><div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap"><div class="grade" style="width:120px;height:120px;border-radius:24px;display:grid;place-items:center;background:'+col+';color:#fff;font:800 64px Unbounded,system-ui,sans-serif;transform:rotateY(90deg);transition:transform .7s cubic-bezier(.3,1.5,.5,1)">'+L+'</div><div><span class="src">Overall score</span><div class="big">'+total+' / 100</div><p class="note">'+(tech===null?(why?'Based on your business checklist only. ':'Based on your business checklist only. Add a web address to include Google\'s speed, accessibility and SEO checks.'):'60% Google Lighthouse (mobile) + 40% your business checklist.')+'</p></div></div>';
+      if(why)h+='<p class="x-warn">'+why+'</p>';
       if(cats)h+='<div class="grid g4" style="margin-top:14px">'+[['Performance',cats[0]],['Accessibility',cats[1]],['Best practices',cats[2]],['SEO basics',cats[3]]].map(function(c){return '<div class="stat"><span class="src">'+c[0]+'</span><div class="num" style="font-size:32px">'+c[1]+'</div></div>'}).join('')+'</div>';
       if(missing.length)h+='<h3 style="margin-top:18px">What is holding it back</h3><ul>'+missing.map(function(m){return '<li>'+m+'</li>'}).join('')+'</ul>';else h+='<p><b>Your business checklist is perfect.</b> Now it comes down to speed, content and authority.</p>';
       gres.innerHTML=h+'</div>';var g=$('.grade',gres);requestAnimationFrame(function(){requestAnimationFrame(function(){g.style.transform='none'})});}
-    if(!url){finish(null);return}
+    if(!url){finish(null,$('#gurl',gr).value.trim()?'That web address does not look complete, so Google\'s checks were skipped. Use a full address like yourbusiness.com.':'');return}
+    gbtn.disabled=true;
     gres.innerHTML='<div class="out"><p><b>Grading '+esc(url)+'...</b> Google is loading your page on a simulated phone. Hang tight for 20 to 50 seconds.</p></div>';
-    psi(url,['performance','accessibility','best-practices','seo']).then(function(j){var c=j.lighthouseResult.categories,o={};Object.keys(c).forEach(function(k){o[k]=Math.round((c[k].score||0)*100)});finish(o)}).catch(function(){finish(null)});
+    psi(url,['performance','accessibility','best-practices','seo']).then(function(j){var c=j.lighthouseResult.categories,o={};Object.keys(c).forEach(function(k){o[k]=Math.round((c[k].score||0)*100)});finish(o)}).catch(function(err){finish(null,psiFail(url,err))});
   });
 }
 
@@ -97,26 +107,26 @@ if(gr){
 var ha=$('#headline');
 if(ha){
   var hi=$('#hin',ha),hs=$('#hsub',ha),hc=$('#hcta',ha),ho=$('#hout',ha),meter=$('#hmeter',ha);
-  var power=['free','new','now','proven','fast','faster','easy','instantly','guaranteed','finally','secret','simple','today','save','more','best','first','stop','never','without','real','own','boost','grow','win','get'];
+  var power=['free','new','now','proven','fast','faster','easy','instantly','finally','simple','today','save','more','best','first','stop','never','without','real','own','boost','grow','win','get'];
   var outcome=['more','grow','get','save','book','win','leads','calls','customers','sales','money','revenue','rank','found','jobs','clients','time'];
   var jargon=['synergy','solutions','leverage','innovative','cutting-edge','world-class','best-in-class','robust','seamless','holistic','paradigm','utilize','bespoke','next-gen','empower'];
   var local=['colorado springs','springs','pueblo','durango','monument','fountain','manitou','woodland park','falcon','canon city','cañon city','colorado','briargate','el paso county','southern colorado'];
   var verbs=['call','get','book','start','claim','see','try','grab','schedule','request','talk','text','shop','join','reserve','order'];
-  function analyze(){var t=(hi.value||'').trim(),low=t.toLowerCase(),words=t?t.split(/\s+/):[],n=words.length,checks=[],score=0;
+  function analyze(){var t=(hi.value||'').trim(),low=t.toLowerCase(),all=low+' '+(hs.value||'').toLowerCase(),words=t?t.split(/\s+/):[],n=words.length,checks=[],score=0;
     if(!t){ho.innerHTML='<p class="note">Type a headline to see it scored live.</p>';meter.style.width='0%';$('#hsc',ha).textContent='0';return}
     function ck(ok,pts,good,bad){checks.push([ok,ok?good:bad]);if(ok)score+=pts}
     ck(n>=5&&n<=12,20,'Length is in the sweet spot ('+n+' words).',n<5?'Only '+n+' words. Add the outcome the reader gets.':n+' words is long. Cut to 12 or fewer so it reads in one glance.');
     var pw=power.filter(function(p){return new RegExp('\\b'+p+'\\b').test(low)});ck(pw.length>0,15,'Uses a power word ('+pw.slice(0,3).join(', ')+').','No power word. Try one of: stop, finally, own, faster, without.');
-    var oc=outcome.filter(function(p){return new RegExp('\\b'+p+'\\b').test(low)});ck(oc.length>0,20,'Names an outcome the reader wants ('+oc.slice(0,3).join(', ')+').','No clear outcome. What does the reader GET: calls, customers, time back?');
-    ck(/\b(you|your|you're)\b/.test(low),10,'Speaks to the reader ("you").','Add "you" or "your". Make it about them, not you.');
-    ck(/\d/.test(t),10,'Has a number, which adds specificity.','No number. Specific numbers (24 hours, $99, 3 steps) beat vague claims.');
+    var oc=outcome.filter(function(p){return new RegExp('\\b'+p+'\\b').test(all)});ck(oc.length>0,20,'Names an outcome the reader wants ('+oc.slice(0,3).join(', ')+').','No clear outcome. What does the reader GET: calls, customers, time back?');
+    ck(/\b(you|your|you're)\b/.test(all),10,'Speaks to the reader ("you").','Add "you" or "your". Make it about them, not you.');
+    ck(/\d/.test(all),10,'Has a number, which adds specificity.','No number. Specific numbers (24 hours, $99, 3 steps) beat vague claims.');
     var jg=jargon.filter(function(p){return low.indexOf(p)>-1});ck(jg.length===0,10,'No agency jargon.','Cut the jargon: '+jg.join(', ')+'. Real people do not talk like that.');
-    var lc=local.filter(function(p){return low.indexOf(p)>-1});ck(lc.length>0,10,'Has a local cue ('+lc[0]+').','No local cue. Naming your city builds instant trust with local buyers.');
+    var lc=local.filter(function(p){return all.indexOf(p)>-1});ck(lc.length>0,10,'Has a local cue ('+lc[0]+').','No local cue. Naming your city tells local buyers they are in the right place.');
     var cta=(hc.value||'').trim().toLowerCase(),cv=verbs.filter(function(v){return cta.indexOf(v)===0||cta.indexOf(' '+v+' ')>-1});ck(cta&&cv.length>0,5,'Button starts with an action verb.',cta?'Your button text should start with a verb like Call, Get or Book.':'Add your button text below to check it.');
     score=Math.min(100,score);meter.style.width=score+'%';meter.style.background=score>=80?'#1F8A5B':score>=55?'#FF8A3D':'#C8452C';$('#hsc',ha).textContent=score;
     var kw=oc[0]||'more customers',place=lc[0]?lc[0].replace(/\b\w/g,function(c){return c.toUpperCase()}):'[your city]';
     ho.innerHTML='<ul class="hchecks" style="list-style:none;padding:0">'+checks.map(function(c){return '<li style="margin:6px 0"><b style="color:'+(c[0]?'#1F8A5B':'#C8452C')+'">'+(c[0]?'&#10003;':'&#9679;')+'</b> '+c[1]+'</li>'}).join('')+'</ul>'+
-      '<h3 style="margin-top:14px">Three proven frames to test</h3><ol><li>Get '+esc(kw)+' in '+esc(place)+' without [the headache they hate].</li><li>Stop [losing X]. Start [getting Y], starting today.</li><li>The [city]\'s [fastest / friendliest / most-booked] [service]. [Proof in 5 words].</li></ol><p class="note">Frames, not finished copy. Writing the version that converts for your market is exactly what we do.</p>';}
+      '<h3 style="margin-top:14px">Three frames to test</h3><ol><li>Get '+esc(kw)+' in '+esc(place)+' without [the headache they hate].</li><li>Stop [losing X]. Start [getting Y], starting today.</li><li>The [city]\'s [fastest / friendliest / most-booked] [service]. [Proof in 5 words].</li></ol><p class="note">Frames, not finished copy. Swap in facts you can prove, then test two versions.</p>';}
   [hi,hs,hc].forEach(function(i){i.addEventListener('input',analyze)});analyze();
 }
 
