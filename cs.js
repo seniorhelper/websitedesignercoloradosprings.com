@@ -53,7 +53,7 @@ var loaded=Date.now(),touched=false;
 window.CS.send=function(fields,subject){
   var f=$('form[data-a]');var a=f?addr(f):atob('aW5mbw==')+String.fromCharCode(64)+atob('ZXlldG9hZC5jb20=');
   var body=Object.assign({_subject:subject||'Website lead',_template:'table',_captcha:'false',page:location.pathname,site:location.hostname},fields);
-  return fetch('https://formsubmit.co/ajax/'+a,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){return j&&(j.success===true||j.success==='true')?'ok':'unconfirmed'}).catch(function(){return 'fail'});
+  return fetch('https://clients.eyetoad.com/lead/send.php',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){return j&&(j.success===true||j.success==='true')?'ok':'unconfirmed'}).catch(function(){return 'fail'});
 };
 $$('form[data-a]').forEach(function(f){
   f.addEventListener('submit',function(e){
