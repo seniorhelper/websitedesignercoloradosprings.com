@@ -87,5 +87,8 @@ $$('form[data-a]').forEach(function(f){
     });
   });
 });
+/* BBB seal comes from bbb.org: if it cannot load, show the same fact as text */
+$$('img[src*="seal-alaskaoregonwesternwashington.bbb.org"]').forEach(function(i){function f(){if(!i.parentNode)return;var s=document.createElement('span');s.className='bbb-t';s.textContent='BBB Accredited, A+';i.parentNode.replaceChild(s,i)}i.addEventListener('error',f);if(i.complete&&!i.naturalWidth&&i.currentSrc)f()});
+if('IntersectionObserver' in window){var seenF=[];var ioF=new IntersectionObserver(function(es){es.forEach(function(e){var i=seenF.indexOf(e.target);if(e.isIntersecting){if(i<0)seenF.push(e.target)}else if(i>-1)seenF.splice(i,1)});d.body.classList.toggle('form-on',seenF.length>0)},{rootMargin:'-25% 0px -25% 0px'});$$('form[data-a]').forEach(function(f){ioF.observe(f)})}
 $$('[data-year]').forEach(function(y){y.textContent=new Date().getFullYear()});
 })();
